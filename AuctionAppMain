@@ -1,0 +1,115 @@
+package assignment;
+
+import java.util.*;
+
+class User {
+    String name, email;
+    String role;
+    
+    User(String name, String email, String role) {
+        this.name = name;
+        this.email = email;
+        this.role = role;
+    }
+    
+    public String toString() {
+        return name + " (" + role + ")";
+    }
+}
+
+class VerifiedSeller extends User {
+    VerifiedSeller(String name, String email) {
+        super(name, email, "Seller");
+    }
+   
+    public String toString() {
+        return name + " (Verified Seller)";
+    }
+}
+
+class Item {
+    int id;
+    String title;
+    double basePrice;
+    User seller;
+    boolean closed = false;
+    Bid winningBid = null;
+    
+    Item(int id, String title, double basePrice, User seller) {
+        this.id = id;
+        this.title = title;
+        this.basePrice = basePrice;
+        this.seller = seller;
+    }
+    
+    public String toString() {
+        return id + ". " + title + " (Base: " + basePrice + ")";
+    }
+}
+
+class Bid {
+    User buyer;
+    double amount;
+    
+    Bid(User buyer, double amount) {
+        this.buyer = buyer;
+        this.amount = amount;
+    }
+    
+    public String toString() {
+        return buyer.name + " bid " + amount;
+    }
+}
+class AuctionService {
+    ArrayList<Item> items = new ArrayList<>();
+    HashMap<Integer, ArrayList<Bid>> bids = new HashMap<>();
+    int nextItemId = 1;
+    
+    Item listItem(User seller, String title, double basePrice) {
+        Item it = new Item(nextItemId++, title, basePrice, seller);
+        items.add(it);
+        bids.put(it.id, new ArrayList<>());
+        return it;
+    }
+    void placeBid(int itemId, User buyer, double amount) {
+        bids.get(itemId).add(new Bid(buyer, amount));
+    }
+    void placeBid(int itemId, User buyer, int amount, int autoMax) {
+        bids.get(itemId).add(new Bid(buyer, autoMax)); // simple auto-bid
+    }   
+    void closeAuction(int itemId) {
+        Item it = items.get(itemId - 1);
+        ArrayList<Bid> all = bids.get(itemId);
+        if (all.isEmpty()) {
+            System.out.println("No bids for " + it.title);
+            it.closed = true;
+            return;
+        }
+        Bid win = Collections.max(all, Comparator.comparingDouble(b -> b.amount));
+        it.winningBid = win;
+        it.closed = true;
+        System.out.println("Winner: " + win.buyer.name + " for " + win.amount);
+    }   
+    void showInvoice(Item it) {
+        if (it.winningBid == null) {
+            System.out.println("No invoice. Item unsold.");
+            return;
+        }
+        System.out.println("Item: " + it.title);
+        System.out.println("Seller: " + it.seller.name);
+        System.out.println("Buyer: " + it.winningBid.buyer.name);
+        System.out.println("Price: " + it.winningBid.amount);     
+    }
+}
+public class AuctionAppMain {
+    public static void main(String[] args) {
+        AuctionService svc = new AuctionService();
+        User s1 = new VerifiedSeller("Arun", "arun@mail.com");
+        User b1 = new User("Kiran", "kiran@mail.com", "Buyer");
+        Item it1 = svc.listItem(s1, "Laptop", 50000);
+        System.out.println("Listed: " + it1);
+        svc.placeBid(it1.id, b1, 52000);
+        svc.closeAuction(it1.id);
+        svc.showInvoice(it1);
+    }
+}
